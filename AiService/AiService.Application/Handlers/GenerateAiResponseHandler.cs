@@ -3,23 +3,25 @@ using AiService.Application.Services;
 using BuildingBlocks.Contracts.LlmEvents;
 using BuildingBlocks.Contracts.ValueObjects;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using System.Text;
 using Wolverine;
 
 namespace AiService.Application.Handlers;
 
-public class GenerateAiResponseHandler(
-    ILlmService llmService,
-    IRagTool ragTool,
-    LlmCancellationRegistry cancellationRegistry,
-    ILogger<GenerateAiResponseHandler> logger)
+public class GenerateAiResponseHandler
 {
     private const int MaxRetries = 3;
+    private static readonly TimeSpan FlushInterval = TimeSpan.FromMicroseconds(150);
 
     public async Task Handle(
         LlmResponseRequestedEvent message,
         IMessageContext context,
+        ILlmService llmService,
+        IRagTool ragTool,
+        LlmCancellationRegistry cancellationRegistry,
+        ILogger<GenerateAiResponseHandler> logger,
         CancellationToken ct)
     {
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -28,13 +30,13 @@ public class GenerateAiResponseHandler(
         try
         {
             // Build RAG context once — shared across all retry attempts
-            var ragResult = await BuildRagContextAsync(message, linkedCts.Token);
+            var ragResult = await BuildRagContextAsync(message, ragTool, logger, linkedCts.Token);
 
             for (var attempt = 1; attempt <= MaxRetries; attempt++)
             {
                 try
                 {
-                    await GenerateAndPublish(message, context, ragResult, linkedCts.Token);
+                    await GenerateAndPublish(message, context, ragResult, llmService, linkedCts.Token);
                     return;
                 }
                 catch (Exception) when (attempt < MaxRetries)
@@ -75,6 +77,7 @@ public class GenerateAiResponseHandler(
         LlmResponseRequestedEvent message,
         IMessageContext context,
         RagToolResult? ragResult,
+        ILlmService llmService,
         CancellationToken ct)
     {
         if (ragResult is { Success: true, SourceReferences.Count: > 0 })
@@ -91,7 +94,6 @@ public class GenerateAiResponseHandler(
         var currentBatch = new StringBuilder();
         var batchTokenCount = 0;
         var stopwatch = Stopwatch.StartNew();
-        var flushInter = TimeSpan.FromMicroseconds(150);
 
         await foreach (var token in llmService.GenerateAsync(message.Messages, ragResult, ct))
         {
@@ -100,27 +102,28 @@ public class GenerateAiResponseHandler(
             totalTokenCount++;
             batchTokenCount++;
 
-            if (stopwatch.Elapsed >= flushInter)
+            if (stopwatch.Elapsed >= FlushInterval)
             {
                 await context.InvokeAsync(new LlmTokensGeneratedEvent(
-                    message.RequestId,
-                    message.SessionId,
-                    message.UserId,
-                    currentBatch.ToString(),
-                    batchTokenCount));
+                      message.RequestId,
+                      message.SessionId,
+                      message.UserId,
+                      currentBatch.ToString(),
+                      batchTokenCount));
                 currentBatch.Clear();
                 stopwatch.Restart();
             }
         }
 
+        // Flush remaining tokens
         if (currentBatch.Length > 0)
         {
             await context.InvokeAsync(new LlmTokensGeneratedEvent(
-                message.RequestId,
-                message.SessionId,
-                message.UserId,
-                currentBatch.ToString(),
-                batchTokenCount));
+            message.RequestId,
+            message.SessionId,
+            message.UserId,
+            currentBatch.ToString(),
+            batchTokenCount));
         }
 
         await context.PublishAsync(new LlmResponseCompletedEvent(
@@ -133,14 +136,13 @@ public class GenerateAiResponseHandler(
 
     private async Task<RagToolResult?> BuildRagContextAsync(
         LlmResponseRequestedEvent message,
+        IRagTool ragTool,
+        ILogger<GenerateAiResponseHandler> logger,
         CancellationToken ct)
     {
         try
         {
-            using var decisionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            decisionCts.CancelAfter(TimeSpan.FromSeconds(500));
-
-            if (!await ragTool.ShouldInvokeAsync(message.Messages, decisionCts.Token))
+            if (!await ragTool.ShouldInvokeAsync(message.Messages, ct))
                 return RagToolResult.Empty;
         }
         catch (Exception ex)
@@ -149,38 +151,38 @@ public class GenerateAiResponseHandler(
             return RagToolResult.Empty;
         }
 
-        string userQuery;
-        try
-        {
-            using var rewriteCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            rewriteCts.CancelAfter(TimeSpan.FromSeconds(500));
-
-            userQuery = await ragTool.BuildQueryAsync(message.Messages, rewriteCts.Token);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "RAG query rewrite failed for request {RequestId} — using raw query", message.RequestId);
-            userQuery = message.Messages.LastOrDefault(m => m.Role == "user")?.Content ?? string.Empty;
-        }
+        // Retrieve user query
+        var userQuery = await GetUserQueryAsync(message, ragTool, logger, ct);
 
         if (string.IsNullOrWhiteSpace(userQuery))
             return RagToolResult.Empty;
 
+        // Execute retrieval
         try
         {
-            using var retrieveCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            retrieveCts.CancelAfter(TimeSpan.FromSeconds(500));
-
-            return await ragTool.ExecuteAsync(
-                userQuery,
-                message.UserId,
-                message.SessionId,
-                retrieveCts.Token);
+            return await ragTool.ExecuteAsync(userQuery, message.UserId, message.SessionId, ct);
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "RAG retrieval failed for request {RequestId} — proceeding without context", message.RequestId);
             return RagToolResult.Empty;
+        }
+    }
+
+    private async Task<string> GetUserQueryAsync(
+        LlmResponseRequestedEvent message,
+        IRagTool ragTool,
+        ILogger<GenerateAiResponseHandler> logger,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await ragTool.BuildQueryAsync(message.Messages, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "RAG query rewrite failed for request {RequestId} — using raw query", message.RequestId);
+            return message.Messages.LastOrDefault(m => m.Role == "user")?.Content ?? string.Empty;
         }
     }
 }

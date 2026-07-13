@@ -12,10 +12,14 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include=".github\copilot-instructions.md" />
+    <None Include="DEPLOYMENT_GUIDE.md" />
     <None Include="docker-compose.override.yml">
       <DependentUpon>docker-compose.yml</DependentUpon>
     </None>
     <None Include="docker-compose.yml" />
     <None Include=".dockerignore" />
+    <None Include="OPTIMIZATION_COMPLETE.md" />
+    <None Include="OPTIMIZATION_REPORT.md" />
+    <None Include="RAGTOOL_ARCHITECTURE_CLARIFICATION.md" />
   </ItemGroup>
 </Project>

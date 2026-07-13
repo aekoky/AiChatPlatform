@@ -1,25 +1,28 @@
 using ChatService.Application.Dtos;
 using ChatService.Domain.Message.Events;
-using Marten.Events.Projections;
+using JasperFx.Events;
+using Marten.Events.Aggregation;
 
 namespace ChatService.Infrastructure.Projections;
 
-public class MessageProjection : EventProjection
+public partial class MessageProjection : SingleStreamProjection<MessageDto, Guid>
 {
     public MessageProjection()
     {
-        Project<MessageCreatedEvent>((e, operations) =>
+    }
+
+    public MessageDto Create(IEvent<MessageCreatedEvent> @event)
+    {
+        return new MessageDto
         {
-            operations.Store(new MessageDto
-            {
-                Id = e.Id,
-                SessionId = e.SessionId,
-                SenderId = e.SenderId,
-                Content = e.Content,
-                Role = e.Role,
-                SentAt = e.SentAt,
-                Sources = e.Sources
-            });
-        });
+            Id = @event.StreamId,
+            SessionId = @event.Data.SessionId,
+            SenderId = @event.Data.SenderId,
+            Content = @event.Data.Content,
+            Role = @event.Data.Role,
+            SentAt = @event.Data.SentAt,
+            Version = @event.Version,
+            Sources = @event.Data.Sources
+        };
     }
 }

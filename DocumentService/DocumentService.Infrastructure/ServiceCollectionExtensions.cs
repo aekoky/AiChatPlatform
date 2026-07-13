@@ -76,8 +76,12 @@ public static class ServiceCollectionExtensions
         var rabbitOptions = configuration.GetSection(RabbitMqOptions.SectionName).Get<RabbitMqOptions>()
             ?? throw new InvalidOperationException("RabbitMQ options are missing.");
 
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<DbContextOptions<DocumentDbContext>>();
+
         opts.Discovery.IncludeAssembly(typeof(UploadDocumentCommand).Assembly);
         opts.Policies.AutoApplyTransactions();
+
+        opts.UseRuntimeCompilation();
 
         opts.UseRabbitMq(new Uri(rabbitOptions.Uri));
 

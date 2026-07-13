@@ -109,14 +109,14 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/chat/openapi/v1.json", "OpenAPI V1");
-        options.OAuthClientId("aichat-web");
-        options.OAuthClientSecret(string.Empty);
-        options.OAuthUsePkce();
-        options.OAuthScopes("openid", "profile", "email");
-    });
+    //app.UseSwaggerUI(options =>
+    //{
+    //    options.SwaggerEndpoint("/chat/openapi/v1.json", "OpenAPI V1");
+    //    options.OAuthClientId("aichat-web");
+    //    options.OAuthClientSecret(string.Empty);
+    //    options.OAuthUsePkce();
+    //    options.OAuthScopes("openid", "profile", "email");
+    //});
 }
 else
 {

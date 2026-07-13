@@ -4,10 +4,11 @@ using DocumentService.Application.ValueObjects;
 
 namespace DocumentService.Application.Handlers;
 
-public class DocumentIndexedHandler(IDocumentRepository repository)
+public class DocumentIndexedHandler
 {
     public async Task Handle(
         DocumentIndexedEvent message,
+        IDocumentRepository repository,
         CancellationToken ct)
     {
         await repository.UpdateStatusAsync(

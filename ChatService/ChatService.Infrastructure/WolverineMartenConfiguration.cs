@@ -67,12 +67,15 @@ public static class WolverineMartenConfiguration
         opts.Discovery.IncludeAssembly(typeof(StartChatCommand).Assembly);
         opts.Discovery.IncludeAssembly(typeof(ConversationSaga).Assembly);
 
+        opts.Policies.AutoApplyTransactions();
+
         // Handle pessimistic saga concurrency failures by jittering retries
         opts.Policies.OnException<TimeoutException>()
             .RetryWithCooldown(50.Milliseconds(), 100.Milliseconds(), 250.Milliseconds());
-        opts.Policies.AutoApplyTransactions();
+        opts.UseRuntimeCompilation();
 
         opts.UseRabbitMq(new Uri(rabbitOptions.Uri));
+        opts.DefaultExecutionTimeout = TimeSpan.FromSeconds(3000);
 
         // ChatService → AiService: send LLM request
         opts.PublishMessage<LlmResponseRequestedEvent>()

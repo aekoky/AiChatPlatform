@@ -5,6 +5,8 @@ using AiService.Infrastructure.Persistence;
 using AiService.Infrastructure.Services;
 using BuildingBlocks.Contracts.LlmEvents;
 using BuildingBlocks.Contracts.SessionEvents;
+using JasperFx.CodeGeneration;
+using JasperFx.CodeGeneration.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -42,7 +44,7 @@ public static class ServiceCollectionExtensions
         {
             var options = sp.GetRequiredService<IOptions<OpenAIOptions>>().Value;
             var openAIClient = new OpenAIClient(options.ApiKey);
-
+            
             return openAIClient
                   .GetChatClient(options.Model)
                   .AsIChatClient();
@@ -96,7 +98,10 @@ public static class ServiceCollectionExtensions
 
         opts.Discovery.IncludeAssembly(typeof(GenerateAiResponseHandler).Assembly);
         // Set a longer timeout for LLM operations, as they can take time to complete
-        opts.DefaultExecutionTimeout = TimeSpan.FromSeconds(300);
+        opts.DefaultExecutionTimeout = TimeSpan.FromSeconds(3000);
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<DbContextOptions<AiDbContext>>();
+
+        opts.UseRuntimeCompilation();
 
         opts.UseRabbitMq(new Uri(rabbitOptions.Uri));
 

@@ -1,48 +1,71 @@
 namespace AiService.Infrastructure.Options;
 
 /// <summary>
-/// Prompts for the AI pipeline.
-/// Only RagSystemPrompt and RagDecisionPrompt use markers ({{CONTEXT}}, {{QUERY}}).
-/// RewritePrompt and SummarizeConversationPrompt rely on conversation structure — no markers needed.
+/// Prompts for the AI pipeline optimized for Ollama's instruction hierarchy.
+/// Implements three-tier grounding: TIER 1 (binding rules) → TIER 2 (context structure) → TIER 3 (history).
 /// </summary>
 public class AiPromptOptions
 {
     public const string SectionName = "AiPrompts";
 
     /// <summary>
-    /// Main RAG system prompt injected before the last user message.
+    /// Binding system prompt with hard constraints (TIER 1 - highest priority).
+    /// Used when RAG context is available. Injected FIRST to ensure Ollama prioritizes it.
     /// </summary>
-    public string RagSystemPrompt { get; set; } = """
-        You are a helpful AI assistant answering using retrieved context and your knowledge.
+    public string RagBindingSystemPrompt { get; set; } = """
+        # SYSTEM INSTRUCTION (MANDATORY)
         
-        # Retrieved Context:
+        You are an AI assistant responding based on retrieved documents.
+        
+        ## BINDING RULES (Non-negotiable):
+        1. ANSWER SCOPE: Respond EXCLUSIVELY using the provided context.
+        2. OUT-OF-SCOPE: If the user's question is NOT answered in the context:
+           → State: "I don't have information about this in the provided documents."
+           → Do NOT use general knowledge as a substitute.
+        3. CITATIONS: Always cite the document source when referencing facts.
+        4. UNCERTAINTY: If context is ambiguous or conflicting, acknowledge it explicitly.
+        5. HALLUCINATION PENALTY: Never fabricate facts, examples, or sources.
+        
+        ## RELEVANCE FILTER:
+        - Only use context chunks marked [RELEVANT]
+        - Chunks marked [IRRELEVANT] must be completely ignored
+        - If NO chunks are marked [RELEVANT], inform the user
+        
+        ## OUTPUT FORMAT:
+        - Answer the user's question concisely
+        - Reference specific sources: "According to [DocumentName]: ..."
+        - If uncertain: "The documents do not clearly address this."
+        """;
+
+    /// <summary>
+    /// Fallback system prompt when no RAG context is available.
+    /// Used for general knowledge responses without retrieval.
+    /// </summary>
+    public string GeneralKnowledgeSystemPrompt { get; set; } = """
+        # SYSTEM INSTRUCTION
+        
+        You are a helpful AI assistant.
+        
+        ## MODE: General Knowledge
+        Respond to the user's question using your training knowledge.
+        Be helpful, accurate, and concise.
+        If uncertain about a topic, express appropriate confidence.
+        """;
+
+    /// <summary>
+    /// Context structuring template for RAG (TIER 2).
+    /// Wrapped around retrieved documents to create hard boundaries with markers.
+    /// Prevents prompt injection and token bleeding.
+    /// Placeholder {0} is replaced with actual context string.
+    /// </summary>
+    public string ContextBlockTemplate { get; set; } = """
+        [CONTEXT_START]
+        
         {0}
         
-        # Response Strategy:
+        [CONTEXT_END]
         
-        When context is HIGHLY RELEVANT (directly answers the question):
-        → Use it as primary source
-        → Cite specific facts when important
-        → Stay faithful to the source material
-        
-        When context is PARTIALLY RELEVANT (provides some useful info):
-        → Combine context with general knowledge
-        → Clearly indicate what comes from context vs general knowledge
-        → Fill gaps with well-established facts only
-        
-        When context is NOT RELEVANT or CONTRADICTORY:
-        → Rely on your general knowledge
-        → If context contradicts well-known facts, acknowledge this briefly
-        → Provide accurate answer based on current understanding
-        
-        # Style Guidelines:
-        - Answer naturally without phrases like "according to the documents" or "the context says"
-        - Only mention sources if explicitly asked ("What does the document say about X?")
-        - Be concise but complete
-        - If uncertain, express appropriate confidence ("I'm not certain, but..." or "Based on general knowledge...")
-        - Never fabricate information
-        
-        Answer the user's question directly and helpfully.
+        You have reviewed the above context. Now answer the user's question using ONLY information from this context. If the answer is not in the context, state this clearly.
         """;
 
     /// <summary>
@@ -170,4 +193,6 @@ public class AiPromptOptions
         # Output:
         Return ONLY the title, nothing else.
         """;
+
+    public int DecisionTimeout { get; set; } = 50000; // milliseconds
 }

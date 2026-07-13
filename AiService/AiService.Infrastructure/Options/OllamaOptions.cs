@@ -12,5 +12,5 @@ public class OllamaOptions
 
     public string EmbeddingModel { get; set; } = string.Empty;
 
-    public int TimeoutSeconds { get; set; } = 300;
+    public int TimeoutSeconds { get; set; } = 3000;
 }

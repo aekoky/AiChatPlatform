@@ -3,11 +3,14 @@ using NotificationService.Application.Services;
 
 namespace NotificationService.Application.Handlers;
 
-public class LlmResponseRetryingHandler(INotificationService notifications)
+public class LlmResponseRetryingHandler
 {
-    public async Task HandleAsync(LlmResponseRetryingEvent message, CancellationToken ct)
+    public async Task HandleAsync(
+        LlmResponseRetryingEvent message,
+        INotificationService notificationService,
+        CancellationToken ct)
     {
-        await notifications.SendRetryingAsync(
+        await notificationService.SendRetryingAsync(
             message.UserId,
             message.RequestId,
             message.SessionId,

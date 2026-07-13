@@ -6,15 +6,15 @@ using Wolverine;
 
 namespace DocumentIngestion.Application.Handlers;
 
-public class DocumentUploadedHandler(
-    IChunkingService chunker,
-    IEmbeddingService embeddingService,
-    IVectorStoreRepository vectorStore,
-    IStorageService storage)
+public class DocumentUploadedHandler()
 {
     public async Task Handle(
         DocumentUploadedEvent message,
         IMessageContext context,
+        IChunkingService chunker,
+        IEmbeddingService embeddingService,
+        IVectorStoreRepository vectorStore,
+        IStorageService storage,
         CancellationToken ct)
     {
         try

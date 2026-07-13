@@ -8,6 +8,8 @@ public class MessageAggregate : BaseAggregate
 {
     public Guid SenderId { get; private set; }
 
+    public Guid SessionId { get; set; }
+
     public string Content { get; private set; } = string.Empty;
 
     public MessageRole Role { get; set; }
@@ -38,6 +40,7 @@ public class MessageAggregate : BaseAggregate
     {
         Id = @event.Id;
         SenderId = @event.SenderId;
+        SessionId = @event.SessionId;
         Content = @event.Content;
         Role = @event.Role;
         SentAt = @event.SentAt;

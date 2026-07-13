@@ -51,6 +51,9 @@ builder.Services.AddAuthorization();
 builder.Host.UseWolverine(opts =>
 {
     opts.Discovery.IncludeAssembly(typeof(LlmTokensGeneratedHandler).Assembly);
+    
+    opts.UseRuntimeCompilation();
+
     opts.UseRabbitMq(new Uri(rabbitOptions.Uri));
 
     opts.ListenToRabbitQueue("llm-tokens")

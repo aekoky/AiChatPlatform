@@ -69,6 +69,8 @@ public class ConversationSaga : Saga
             message.Sources);
 
         repository.Save(aiMessage);
+        await context.PublishAsync(aiMessage.DequeueUncommittedEvents());
+
         ActiveRequestId = null;
         TurnCount++;
 

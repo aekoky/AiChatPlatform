@@ -1,6 +1,7 @@
 using BuildingBlocks.Contracts.Models;
 using BuildingBlocks.Core;
 using ChatService.Application.Dtos;
+using ChatService.Domain.Message;
 using ChatService.Domain.ValueObjects;
 using Marten;
 
