@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Extensions.Options;
 using NotificationService.Api;
 using NotificationService.Api.Options;
 using NotificationService.Api.Services;
@@ -51,7 +50,7 @@ builder.Services.AddAuthorization();
 builder.Host.UseWolverine(opts =>
 {
     opts.Discovery.IncludeAssembly(typeof(LlmTokensGeneratedHandler).Assembly);
-    
+
     opts.UseRuntimeCompilation();
 
     opts.UseRabbitMq(new Uri(rabbitOptions.Uri));

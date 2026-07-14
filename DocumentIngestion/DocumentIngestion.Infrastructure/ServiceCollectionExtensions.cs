@@ -10,9 +10,13 @@ using DocumentIngestion.Infrastructure.Persistence;
 using DocumentIngestion.Infrastructure.Repositories;
 using DocumentIngestion.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OllamaSharp;
+using OpenAI;
+using System.ClientModel;
 using Wolverine;
 using Wolverine.RabbitMQ;
 
@@ -26,12 +30,13 @@ public static class ServiceCollectionExtensions
     {
         services.Configure<S3Options>(configuration.GetSection(S3Options.SectionName));
         services.Configure<OllamaOptions>(configuration.GetSection(OllamaOptions.SectionName));
+        services.Configure<OpenAIOptions>(configuration.GetSection(OpenAIOptions.SectionName));
         services.Configure<KreuzbergParserOptions>(configuration.GetSection(KreuzbergParserOptions.SectionName));
         services.Configure<RabbitMqOptions>(configuration.GetSection(RabbitMqOptions.SectionName));
 
         services.AddS3Client(configuration);
         services.AddEfCore(configuration);
-        services.AddEmbeddingGenerator(configuration);
+        services.AddOpenAIEmbeddingGenerator(configuration);
 
         services.AddScoped<IChunkingService, KreuzbergDocumentParser>();
         services.AddScoped<IStorageService, S3StorageService>();
@@ -75,24 +80,38 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    private static IServiceCollection AddEmbeddingGenerator(
+    private static IServiceCollection AddOllamaEmbeddingGenerator(
         this IServiceCollection services,
         IConfiguration configuration)
     {
         var opts = configuration.GetSection(OllamaOptions.SectionName).Get<OllamaOptions>()
             ?? throw new InvalidOperationException("Ollama options are missing.");
 
-        services.AddHttpClient("OllamaEmbedding", client =>
+        services.AddEmbeddingGenerator(sp =>
         {
-            client.BaseAddress = new Uri(opts.BaseUrl);
-            client.Timeout = TimeSpan.FromSeconds(opts.TimeoutSeconds);
+            var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+            return new OllamaApiClient(options.BaseUrl, options.EmbeddingModel);
         });
+
+        return services;
+    }
+
+    private static IServiceCollection AddOpenAIEmbeddingGenerator(
+       this IServiceCollection services,
+       IConfiguration configuration)
+    {
+        var opts = configuration.GetSection(OpenAIOptions.SectionName).Get<OpenAIOptions>()
+            ?? throw new InvalidOperationException("OpenAI options are missing.");
 
         services.AddEmbeddingGenerator(sp =>
         {
-            var factory = sp.GetRequiredService<IHttpClientFactory>();
-            var httpClient = factory.CreateClient("OllamaEmbedding");
-            return new OllamaApiClient(httpClient, opts.EmbeddingModel);
+            var options = sp.GetRequiredService<IOptions<OpenAIOptions>>().Value;
+            var apiKey = new ApiKeyCredential(options.ApiKey);
+            var clientOptions = new OpenAIClientOptions
+            {
+                Endpoint = new Uri(options.BaseUrl)
+            };
+            return new OpenAIClient(apiKey, clientOptions).GetEmbeddingClient(options.EmbeddingModel).AsIEmbeddingGenerator();
         });
 
         return services;

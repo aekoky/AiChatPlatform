@@ -16,7 +16,7 @@ public static class ConversationProjectionLogic
             StartedAt = @event.StartedAt,
             LastActivityAt = @event.LastActivityAt,
             Summary = string.Empty,
-            Metadata= new ConversationMetadataDto
+            Metadata = new ConversationMetadataDto
             {
                 SessionVersion = 1,
                 MessageVersion = 0

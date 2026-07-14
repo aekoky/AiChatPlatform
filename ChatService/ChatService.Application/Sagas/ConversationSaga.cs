@@ -1,5 +1,4 @@
 using BuildingBlocks.Contracts.LlmEvents;
-using BuildingBlocks.Contracts.Models;
 using BuildingBlocks.Contracts.SessionEvents;
 using BuildingBlocks.Contracts.ValueObjects;
 using BuildingBlocks.Core;

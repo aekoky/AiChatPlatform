@@ -2,7 +2,6 @@ using ChatService.Application.Dtos;
 using ChatService.Domain.Message.Events;
 using ChatService.Domain.Session.Events;
 using JasperFx.Events;
-using Marten;
 using Marten.Events.Projections;
 
 namespace ChatService.Infrastructure.Projections;
@@ -19,7 +18,8 @@ public partial class ConversationProjection : MultiStreamProjection<Conversation
     }
     public override ConversationDto? Evolve(ConversationDto? snapshot, Guid id, IEvent e)
     {
-        switch (e.Data) {
+        switch (e.Data)
+        {
             case SessionCreatedEvent sessionCreatedEvent:
                 return ConversationProjectionLogic.Handle(sessionCreatedEvent);
             case MessageCreatedEvent messageCreatedEvent:

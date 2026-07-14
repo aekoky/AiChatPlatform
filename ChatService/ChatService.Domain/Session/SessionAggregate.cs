@@ -78,7 +78,7 @@ public class SessionAggregate : BaseAggregate
         Title = @event.Title;
         StartedAt = @event.StartedAt;
         LastActivityAt = @event.LastActivityAt;
-        
+
         Version++;
     }
 

@@ -88,5 +88,5 @@ public class KreuzbergDocumentParser(IOptions<KreuzbergParserOptions> options) :
         {
             throw new DocumentParsingFailedException(ex.Message, ex);
         }
-    }    
+    }
 }

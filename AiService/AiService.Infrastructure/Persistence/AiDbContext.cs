@@ -1,4 +1,3 @@
-using Microsoft.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -25,7 +24,7 @@ public class AiDbContext(DbContextOptions<AiDbContext> options) : DbContext(opti
             entity.Property(e => e.SessionId).HasColumnName("session_id");
             entity.Property(e => e.Scope).HasColumnName("scope").HasMaxLength(20).IsRequired();
             entity.Property(e => e.Content).HasColumnName("content").IsRequired();
-            entity.Property(e => e.Embedding).HasColumnName("embedding").HasColumnType("vector(768)");
+            entity.Property(e => e.Embedding).HasColumnName("embedding").HasColumnType("vector");
             entity.Property(e => e.ChunkIndex).HasColumnName("chunk_index");
             entity.Property(e => e.Metadata).HasColumnName("metadata").HasColumnType("jsonb").HasConversion(
             v => v == null ? null : JsonSerializer.Serialize(v),

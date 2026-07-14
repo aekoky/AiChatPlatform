@@ -5,8 +5,6 @@ using AiService.Infrastructure.Persistence;
 using AiService.Infrastructure.Services;
 using BuildingBlocks.Contracts.LlmEvents;
 using BuildingBlocks.Contracts.SessionEvents;
-using JasperFx.CodeGeneration;
-using JasperFx.CodeGeneration.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -14,9 +12,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OllamaSharp;
 using OpenAI;
+using System.ClientModel;
 using Wolverine;
 using Wolverine.RabbitMQ;
-using Wolverine.Runtime.Handlers;
 
 namespace AiService.Infrastructure;
 
@@ -27,12 +25,19 @@ public static class ServiceCollectionExtensions
         services.AddKeyedChatClient("BaseChatClient", sp =>
         {
             var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
-            return new OllamaApiClient(options.BaseUrl, options.InstructModel);
+            return new OllamaApiClient(options.BaseUrl, options.Model);
         });
+
         services.AddKeyedChatClient("InstructChatClient", sp =>
         {
             var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
             return new OllamaApiClient(options.BaseUrl, options.InstructModel);
+        });
+
+        services.AddEmbeddingGenerator(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
+            return new OllamaApiClient(options.BaseUrl, options.EmbeddingModel);
         });
 
         return services;
@@ -40,14 +45,37 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddOpenAILlmClient(this IServiceCollection services)
     {
-        services.AddChatClient(sp =>
+        services.AddKeyedChatClient("BaseChatClient", sp =>
         {
             var options = sp.GetRequiredService<IOptions<OpenAIOptions>>().Value;
-            var openAIClient = new OpenAIClient(options.ApiKey);
-            
-            return openAIClient
-                  .GetChatClient(options.Model)
-                  .AsIChatClient();
+            var apiKey = new ApiKeyCredential(options.ApiKey);
+            var clientOptions = new OpenAIClientOptions
+            {
+                Endpoint = new Uri(options.BaseUrl)
+            };
+            return new OpenAIClient(apiKey, clientOptions).GetChatClient(options.Model).AsIChatClient();
+        });
+
+        services.AddKeyedChatClient("InstructChatClient", sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<OpenAIOptions>>().Value;
+            var apiKey = new ApiKeyCredential(options.ApiKey);
+            var clientOptions = new OpenAIClientOptions
+            {
+                Endpoint = new Uri(options.BaseUrl)
+            };
+            return new OpenAIClient(apiKey, clientOptions).GetChatClient(options.InstructModel).AsIChatClient();
+
+        });
+        services.AddEmbeddingGenerator(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<OpenAIOptions>>().Value;
+            var apiKey = new ApiKeyCredential(options.ApiKey);
+            var clientOptions = new OpenAIClientOptions
+            {
+                Endpoint = new Uri(options.BaseUrl)
+            };
+            return new OpenAIClient(apiKey, clientOptions).GetEmbeddingClient(options.EmbeddingModel).AsIEmbeddingGenerator();
         });
 
         return services;
@@ -66,22 +94,6 @@ public static class ServiceCollectionExtensions
             opts.UseNpgsql(connectionString, o => o.UseVector()));
 
         services.AddSingleton<LlmCancellationRegistry>();
-
-        services.AddHttpClient("OllamaEmbedding", (sp, client) =>
-        {
-            var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
-            client.BaseAddress = new Uri(options.BaseUrl);
-            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-        });
-
-        services.AddEmbeddingGenerator(sp =>
-        {
-            var factory = sp.GetRequiredService<IHttpClientFactory>();
-            var httpClient = factory.CreateClient("OllamaEmbedding");
-            var options = sp.GetRequiredService<IOptions<OllamaOptions>>().Value;
-
-            return new OllamaApiClient(httpClient, options.EmbeddingModel);
-        });
 
         services.AddScoped<IRagRetrievalService, PgVectorRetrievalService>();
         services.AddScoped<IRagTool, RagTool>();

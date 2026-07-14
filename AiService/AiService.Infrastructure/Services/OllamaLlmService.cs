@@ -50,8 +50,8 @@ public class OllamaLlmService(
         var chatMessages = BuildOllamaMessages(messages, bindingPrompt, structuredContext);
 
         await foreach (var update in chatClient.GetStreamingResponseAsync(
-            chatMessages, 
-            ChatOptionsFactory.CreateAnswerOptions(), 
+            chatMessages,
+            ChatOptionsFactory.CreateAnswerOptions(),
             cancellationToken: ct))
         {
             if (!string.IsNullOrEmpty(update.Text))
@@ -69,7 +69,7 @@ public class OllamaLlmService(
         string? structuredContext)
     {
         var chatMessages = new List<ChatMessage>(messages.Count + 2);
-        
+
         // Find the first user message index
         var firstUserMessageIndex = FindFirstUserMessageIndex(messages);
 
@@ -91,7 +91,7 @@ public class OllamaLlmService(
             messages[firstUserMessageIndex],
             bindingPrompt,
             structuredContext);
-        
+
         chatMessages.Add(new(ChatRole.User, firstUserContent));
 
         // TIER 3: Add all remaining messages after the first user message
@@ -118,7 +118,7 @@ public class OllamaLlmService(
         var capacity = bindingLength + contextLength + userMessageLength + 32; // Extra for newlines
 
         var sb = new StringBuilder(capacity);
-        
+
         // TIER 1: Embed binding rules
         sb.AppendLine(bindingPrompt);
         sb.AppendLine();
@@ -191,10 +191,10 @@ public class OllamaLlmService(
         }
 
         var response = await chatClient.GetResponseAsync(
-            chatMessages, 
-            ChatOptionsFactory.CreateSummaryOptions(), 
+            chatMessages,
+            ChatOptionsFactory.CreateSummaryOptions(),
             cancellationToken: ct);
-        
+
         return response.Text.Trim();
     }
 }

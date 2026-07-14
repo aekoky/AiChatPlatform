@@ -60,7 +60,7 @@ public class DocumentUploadedHandler()
                 UserId: message.UserId,
                 Reason: DocumentFailedReasons.StorageError));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             await context.PublishAsync(new DocumentIndexingFailedEvent(
                 DocumentId: message.DocumentId,

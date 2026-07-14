@@ -1,5 +1,3 @@
-using System;
-
 namespace DocumentIngestion.Application.Exceptions;
 
 public class StorageException : Exception

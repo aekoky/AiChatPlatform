@@ -3,7 +3,6 @@ using AiService.Application.Services;
 using BuildingBlocks.Contracts.LlmEvents;
 using BuildingBlocks.Contracts.ValueObjects;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using System.Text;
 using Wolverine;

@@ -36,7 +36,9 @@ services:
       - ConnectionStrings__Postgres=${ConnectionStrings__Postgres}
       - Ollama__BaseUrl=${Ollama__BaseUrl}
       - Ollama__EmbeddingModel=${Ollama__EmbeddingModel}
-      - Ollama__TimeoutSeconds=${Ollama__TimeoutSeconds}
+      - OpenAI__BaseUrl=${OpenAI__BaseUrl}
+      - OpenAI__ApiKey=${OpenAI__ApiKey}
+      - OpenAI__EmbeddingModel=${OpenAI__EmbeddingModel}
       - S3__Endpoint=${S3__Endpoint}
       - S3__AccessKey=${S3__AccessKey}
       - S3__SecretKey=${S3__SecretKey}
@@ -66,8 +68,10 @@ services:
       - Ollama__BaseUrl=${Ollama__BaseUrl}
       - Ollama__Model=${Ollama__Model}
       - Ollama__InstructModel=${Ollama__InstructModel}
-      - Ollama__TimeoutSeconds=${Ollama__TimeoutSeconds}
+      - Ollama__EmbeddingModel=${Ollama__EmbeddingModel}
+      - OpenAI__BaseUrl=${OpenAI__BaseUrl}
       - OpenAI__ApiKey=${OpenAI__ApiKey}
       - OpenAI__Model=${OpenAI__Model}
-      - Ollama__EmbeddingModel=${Ollama__EmbeddingModel}
+      - OpenAI__InstructModel=${OpenAI__InstructModel}
+      - OpenAI__EmbeddingModel=${OpenAI__EmbeddingModel}
       - RabbitMQ__Uri=${RabbitMQ__Uri}

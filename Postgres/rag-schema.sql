@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS rag.document_chunks (
     session_id UUID,
     scope VARCHAR(20) NOT NULL CHECK (scope IN ('session', 'user', 'global')),
     content TEXT NOT NULL,
-    embedding vector(768),
+    embedding vector,
     chunk_index INT NOT NULL,
     metadata JSONB,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
